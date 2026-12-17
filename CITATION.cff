@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "For the long-run explorer, cite this repository and the date accessed. For the original paper and the 2024–2025 archival dataset, use their separate DOIs below."
+title: "Taiwan Electronic Integrated Circuit Export Explorer"
+type: dataset
+authors:
+  - family-names: Huang
+    given-names: Moyan
+    orcid: "https://orcid.org/0009-0004-4487-7231"
+url: "https://moyanovo.github.io/taiwan-semiconductor-trade/explore.html"
+repository-code: "https://github.com/moyanovo/taiwan-semiconductor-trade"
+references:
+  - type: article
+    title: "Structural Adjustment of the Semiconductor Industry in the Taiwan Region: Historical Evolution and Global Supply Chain Shifts"
+    authors:
+      - family-names: Huang
+        given-names: Moyan
+    journal: SHS Web of Conferences
+    volume: 225
+    year: 2025
+    doi: "10.1051/shsconf/202522504026"
+  - type: dataset
+    title: "Taiwan’s Electronic Integrated Circuit Exports by Destination, 2024–2025"
+    authors:
+      - family-names: Huang
+        given-names: Moyan
+    year: 2026
+    doi: "10.5281/zenodo.25351871"

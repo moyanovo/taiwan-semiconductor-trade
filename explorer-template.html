@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taiwan IC Export Explorer, @@FIRST@@–@@LAST@@ | Moyan Huang</title>
+<meta name="description" content="Explore Taiwan's electronic integrated circuit exports by recorded destination, @@FIRST@@–@@LAST@@. Chart, source tables, and free CSV download.">
+<link rel="canonical" href="https://moyanovo.github.io/taiwan-semiconductor-trade/explore.html">
+<script type="application/ld+json">@@META@@</script>
+<style>
+:root{color-scheme:light;--paper:#f7f9f4;--ink:#132622;--green:#165b4e;--muted:#455a53;--line:#d2ddd5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{width:min(100% - 2rem,55rem);margin:auto;padding:2.4rem 0}
+a{color:#104d43;text-underline-offset:.18em}
+a:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.kicker{color:var(--green);font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-top:2rem}
+h1{font:700 clamp(2.2rem,7vw,4.25rem)/1.04 Georgia,serif;letter-spacing:-.04em;margin:.3em 0;max-width:16ch}
+h2{line-height:1.15;font-size:1.25rem}
+p{max-width:69ch}
+.topline{display:flex;gap:.65rem 1rem;flex-wrap:wrap;margin:1.2rem 0 1.8rem}
+.controls{display:flex;gap:1rem;flex-wrap:wrap}
+label{flex:1 1 14rem;font-weight:650}
+select{display:block;width:100%;padding:.55rem .6rem;min-height:2.75rem;font:inherit;border:1px solid #98afa4;border-radius:.25rem;background:white;color:var(--ink)}
+.panel{background:white;border:1px solid var(--line);border-radius:.5rem;padding:clamp(.65rem,3vw,1.4rem);margin:1rem 0}
+#summary{font-weight:700;margin:.7rem 0}
+svg{display:block;width:100%}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:700;margin:.4em 0}
+th,td{text-align:right;padding:.45rem .3rem;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td:last-child,th:last-child{text-align:center}
+.note{color:var(--muted);font-size:.92rem}
+footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← Back to the research note</a>
+<div class="kicker">Interactive dataset · @@FIRST@@–@@LAST@@</div>
+<h1>Taiwan’s integrated circuit exports</h1>
+<p>Compare annual export value and share across the destinations listed in Taiwan’s Ministry of Finance trade tables. Values are in current U.S. dollars.</p>
+<div class="topline"><a href="taiwan-ic-exports-annual.csv" download>Download annual CSV</a><a href="https://doi.org/10.1051/shsconf/202522504026">Read the original paper</a><a href="https://doi.org/10.5281/zenodo.25351871">Cite the separate 2024–2025 release</a></div>
+<div class="controls">
+<label>Recorded destination<select id="dest"></select></label>
+<label>Chart metric<select id="metric"><option value="share">Share of world exports</option><option value="value">Export value (USD billions)</option></select></label>
+</div>
+<section class="panel" aria-label="Export chart">
+<p id="summary" aria-live="polite"></p>
+<div id="viz"></div>
+<p class="note">A gap means the destination was not listed separately or had no numeric figure in that year. It does not mean zero.</p>
+</section>
+<section class="panel" aria-label="Source values">
+<table><caption id="caption">Annual detail</caption><thead><tr><th scope="col">Year</th><th scope="col">Value (USD bn)</th><th scope="col">Share</th><th scope="col">Source</th></tr></thead><tbody id="detail"></tbody></table>
+</section>
+<noscript><p>Enable JavaScript to filter the chart, or download the CSV above.</p></noscript>
+<footer>
+<h2>Sources and scope</h2>
+<p>December editions of Taiwan’s Ministry of Finance Table 8, using January–December cumulative totals for electronic integrated circuits. Each year links to its source table. Shares divide the recorded destination’s export value by the same year’s worldwide value. Destination labels reflect what the annual tables report; groupings can change and are not comparable across years unless their definitions match.</p>
+<p>Recorded destination does not establish where a chip was made or who ultimately used it. Source attribution: Taiwan Ministry of Finance, <a href="https://www.mof.gov.tw/Eng/singlehtml/1471?cntId=70037">OGDL Taiwan v1.0</a>. The annual series is a follow-on, not the original paper’s underlying data. <a href="https://github.com/moyanovo/taiwan-semiconductor-trade">Project and reproducibility files</a>.</p>
+</footer>
+</main>
+<script id="annual-series" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const records=JSON.parse(document.querySelector('#annual-series').textContent);
+const entries=new Map(records.map(row=>[row[0]+'|'+row[1],row]));
+const years=[...new Set(records.map(r=>r[0]))].sort((a,b)=>a-b);
+const labels=[...new Set(records.map(r=>r[1]))].sort((a,b)=>a.localeCompare(b));
+const select=document.querySelector('#dest'),metric=document.querySelector('#metric');
+for(const d of ['United States',...labels.filter(x=>x!=='United States')]) select.add(new Option(d,d));
+const f=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const td=(tr,t)=>{const c=tr.insertCell();c.textContent=t;return c;};
+const svg=(tag,attrs,parent,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;parent.append(n);return n;};
+function draw(){
+ const d=select.value,isShare=metric.value==='share', unit=isShare?'%':' billion USD';
+ const series=years.map(y=>{
+   const w=entries.get(y+'|World total'),r=entries.get(y+'|'+d), v=r?.[2]??null;
+   return {y,v:v===null?null:v/1e6,s:v===null?null:100*v/w[2],url:(r||w)[3]};
+ });
+ const points=series.filter(r=>r.v!==null), last=points.at(-1);
+ const key=isShare?'s':'v';
+ document.querySelector('#summary').textContent=last?d+': '+f.format(last[key])+unit+' in '+last.y:d+': no reported value';
+ document.querySelector('#caption').textContent=d+' · Annual figures';
+ const destBody=document.querySelector('#detail');destBody.replaceChildren();
+ for(const r of series){
+   const tr=destBody.insertRow();td(tr,r.y);td(tr,r.v===null?'—':f.format(r.v));td(tr,r.s===null?'—':f.format(r.s)+'%');
+   const c=td(tr,'');const a=document.createElement('a');a.href=r.url;a.textContent='Table';a.setAttribute('aria-label','Ministry of Finance table for '+r.y);c.append(a);
+ }
+ const view=document.querySelector('#viz'),w=Math.max(288,Math.round(view.getBoundingClientRect().width)||680),h=230;
+ const left=46, right=16, top=12, bottom=29, plotW=w-left-right, plotH=h-top-bottom;
+ const high=Math.max(1,...points.map(r=>r[key])), base=Math.pow(10,Math.floor(Math.log10(high))), step=([1,2,2.5,5,10].map(n=>n*base/4).find(s=>high/s<=4)||base), ceiling=step*4;
+ const plotX=y=>left+(y-years[0])*plotW/Math.max(1,years.at(-1)-years[0]), plotY=v=>top+plotH*(1-v/ceiling);
+ view.replaceChildren();
+ const s=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':d+' '+(isShare?'share of worldwide exports':'export value in billions of U.S. dollars')+', '+years[0]+' to '+years.at(-1)+'. Detailed values are in the table below.'},view);
+ for(let j=0;j<=4;j++){const y=plotY(j*step);svg('line',{x1:left,x2:w-right,y1:y,y2:y,stroke:'#d2ddd5'},s);svg('text',{x:left-7,y:y+4,'text-anchor':'end',fill:'#455a53','font-size':11},s,Number((j*step).toPrecision(3))+(isShare?'%':''));}
+ const each=Math.max(1,Math.ceil(years.length/Math.max(3,Math.floor(plotW/49))));
+ years.forEach((y,i)=>{if(i===0||i===years.length-1||i%each===0&&years.length-1-i>=each)svg('text',{x:plotX(y),y:h-6,'text-anchor':'middle',fill:'#455a53','font-size':11},s,y);});
+ let path='',active=false;
+ for(const r of series){if(r[key]===null){active=false;continue;}path+=(active?' L':' M')+plotX(r.y)+' '+plotY(r[key]);active=true;}
+ svg('path',{d:path,fill:'none',stroke:'#165b4e','stroke-width':3,'stroke-linejoin':'round'},s);
+ for(const r of points){const c=svg('circle',{cx:plotX(r.y),cy:plotY(r[key]),r:3.5,fill:'#165b4e',stroke:'#fff','stroke-width':1},s);svg('title',{},c,r.y+': '+f.format(r[key])+unit);}
+}
+select.addEventListener('change',draw);metric.addEventListener('change',draw);new ResizeObserver(draw).observe(document.querySelector('#viz'));draw();
+</script>
+</body>
+</html>
